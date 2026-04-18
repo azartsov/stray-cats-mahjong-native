@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "Stray Cats Mahjong",
+    "slug": "stray-cats-mahjong-native",
+    "version": "0.1.19",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "ios": {
+      "buildNumber": "20",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.valeryazartsov.straycatsmahjong",
+      "versionCode": 20,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#f7efe7"
+      },
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-audio",
+      "expo-asset"
+    ],
+    "extra": {
+      "buildDate": "2026-04-19 01:06",
+      "buildLabel": "20",
+      "eas": {
+        "projectId": "36da395c-a15a-482d-9c67-bb81e6f1d1a5"
+      }
+    },
+    "owner": "azartsov"
+  }
+}

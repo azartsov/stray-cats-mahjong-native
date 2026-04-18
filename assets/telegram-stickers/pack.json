@@ -1,0 +1,94 @@
+{
+  "title": "Cat Lines Cats",
+  "shortName": "cat_lines_cats_by_azartsov",
+  "format": "static",
+  "importHint": "Создай новый static sticker pack в @Stickers и загружай PNG в порядке из uploadOrder.",
+  "uploadOrder": [
+    {
+      "order": 1,
+      "file": "01-supercat.png",
+      "emoji": "😻"
+    },
+    {
+      "order": 2,
+      "file": "02-kaoMani.png",
+      "emoji": "🤍"
+    },
+    {
+      "order": 3,
+      "file": "03-thai.png",
+      "emoji": "😺"
+    },
+    {
+      "order": 4,
+      "file": "04-calico.png",
+      "emoji": "🐱"
+    },
+    {
+      "order": 5,
+      "file": "05-tuxedo.png",
+      "emoji": "🐈‍⬛"
+    },
+    {
+      "order": 6,
+      "file": "06-ginger.png",
+      "emoji": "🐈"
+    },
+    {
+      "order": 7,
+      "file": "07-russianBlue.png",
+      "emoji": "😼"
+    }
+  ],
+  "files": [
+    {
+      "order": 1,
+      "file": "01-supercat.png",
+      "breedId": "supercat",
+      "name": "Суперкот",
+      "emoji": "😻"
+    },
+    {
+      "order": 2,
+      "file": "02-kaoMani.png",
+      "breedId": "kaoMani",
+      "name": "Као-мани",
+      "emoji": "🤍"
+    },
+    {
+      "order": 3,
+      "file": "03-thai.png",
+      "breedId": "thai",
+      "name": "Тайская",
+      "emoji": "😺"
+    },
+    {
+      "order": 4,
+      "file": "04-calico.png",
+      "breedId": "calico",
+      "name": "Калико",
+      "emoji": "🐱"
+    },
+    {
+      "order": 5,
+      "file": "05-tuxedo.png",
+      "breedId": "tuxedo",
+      "name": "Тукседо",
+      "emoji": "🐈‍⬛"
+    },
+    {
+      "order": 6,
+      "file": "06-ginger.png",
+      "breedId": "ginger",
+      "name": "Рыжий табби",
+      "emoji": "🐈"
+    },
+    {
+      "order": 7,
+      "file": "07-russianBlue.png",
+      "breedId": "russianBlue",
+      "name": "Русская голубая",
+      "emoji": "😼"
+    }
+  ]
+}
