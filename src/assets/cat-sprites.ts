@@ -16,6 +16,34 @@ function buildSpecialMarks(breed: CatBreedId): string {
         <path d="M59 46c12-10 34-10 46 0" fill="none" stroke="#e7edf2" stroke-width="5" stroke-linecap="round" opacity="0.95"/>
         <path d="M55 108c15-5 39-5 54 0" fill="none" stroke="#dfe8ee" stroke-width="4" stroke-linecap="round" opacity="0.85"/>
       `;
+    case "persian":
+      return `
+        <ellipse cx="82" cy="64" rx="23" ry="18" fill="#d6b29f" opacity="0.6"/>
+        <path d="M56 56c8-8 16-11 26-11s18 3 26 11" fill="none" stroke="#c49d89" stroke-width="5" stroke-linecap="round" opacity="0.9"/>
+        <path d="M54 102c8 7 18 11 28 11s20-4 28-11" fill="none" stroke="#a77b68" stroke-width="5" stroke-linecap="round" opacity="0.84"/>
+        <path d="M56 44c4 4 8 6 13 6" fill="none" stroke="#f5ddd0" stroke-width="3.5" stroke-linecap="round" opacity="0.86"/>
+        <path d="M108 44c-4 4-8 6-13 6" fill="none" stroke="#f5ddd0" stroke-width="3.5" stroke-linecap="round" opacity="0.86"/>
+      `;
+    case "maineCoon":
+      return `
+        <path d="M56 48c6-8 13-12 26-12s20 4 26 12" fill="none" stroke="#52392a" stroke-width="5" stroke-linecap="round" opacity="0.94"/>
+        <path d="M49 98c9 12 20 18 33 18s24-6 33-18" fill="none" stroke="#624633" stroke-width="5" stroke-linecap="round" opacity="0.88"/>
+        <path d="M55 30l7 8" fill="none" stroke="#ead8ca" stroke-width="3.5" stroke-linecap="round" opacity="0.82"/>
+        <path d="M109 30l-7 8" fill="none" stroke="#ead8ca" stroke-width="3.5" stroke-linecap="round" opacity="0.82"/>
+      `;
+    case "norwegianForest":
+      return `
+        <path d="M57 55c6-9 12-14 25-14s21 5 25 14" fill="none" stroke="#5b3e2b" stroke-width="5" stroke-linecap="round" opacity="0.92"/>
+        <path d="M50 98c8 11 18 17 32 17s24-6 32-17" fill="none" stroke="#6b4a34" stroke-width="5" stroke-linecap="round" opacity="0.86"/>
+        <path d="M56 44c5 5 9 6 14 4" fill="none" stroke="#d9bfaa" stroke-width="3.5" stroke-linecap="round" opacity="0.82"/>
+        <path d="M108 44c-5 5-9 6-14 4" fill="none" stroke="#d9bfaa" stroke-width="3.5" stroke-linecap="round" opacity="0.82"/>
+      `;
+    case "burmese":
+      return `
+        <path d="M63 53c9-8 29-8 38 0" fill="none" stroke="#604339" stroke-width="5" stroke-linecap="round" opacity="0.96"/>
+        <ellipse cx="82" cy="101" rx="18" ry="11" fill="#ead6c9" opacity="0.72"/>
+        <path d="M58 110c8-5 16-7 24-7s16 2 24 7" fill="none" stroke="#604339" stroke-width="4" stroke-linecap="round" opacity="0.86"/>
+      `;
     case "thai":
       return `
         <path d="M64 58c9-11 27-11 36 0v20c-6 8-13 12-18 12s-12-4-18-12V58Z" fill="#6a4a45" opacity="0.98"/>
@@ -56,9 +84,21 @@ export function getCatSpriteXml(breed: CatBreedId): string {
   const visual = getBreedVisual(breed);
   const leftEye = breed === "kaoMani" ? "#74c7f7" : visual.eye;
   const rightEye = breed === "kaoMani" ? "#d5be56" : visual.eye;
-  const outlineStroke = breed === "kaoMani" ? "#b7c4cf" : breed === "thai" ? "#6a4a45" : "transparent";
-  const outlineWidth = breed === "kaoMani" ? 3 : breed === "thai" ? 3 : 0;
-  const earFill = breed === "thai" ? "#6a4a45" : visual.baseFur;
+  const outlineStroke = breed === "kaoMani"
+    ? "#b7c4cf"
+    : breed === "thai"
+      ? "#6a4a45"
+      : breed === "persian"
+        ? "#b79280"
+        : breed === "maineCoon"
+          ? "#624633"
+      : breed === "norwegianForest"
+        ? "#6b4a34"
+        : breed === "burmese"
+          ? "#604339"
+          : "transparent";
+  const outlineWidth = breed === "kaoMani" || breed === "persian" || breed === "maineCoon" || breed === "thai" || breed === "norwegianForest" || breed === "burmese" ? 3 : 0;
+  const earFill = breed === "thai" ? "#6a4a45" : breed === "burmese" ? "#604339" : visual.baseFur;
 
   return `
     <svg width="164" height="164" viewBox="0 0 164 164" fill="none" xmlns="http://www.w3.org/2000/svg">

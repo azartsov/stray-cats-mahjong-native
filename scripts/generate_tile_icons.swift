@@ -1,75 +1,95 @@
 // generate_tile_icons.swift
-// Renders the Thai cat game tile (identical to getCatSpriteXml("thai") + backdrop
-// gradient) and saves icon.png / adaptive-icon.png / splash-icon.png / favicon.png.
+// Renders a Mahjong-style launcher icon using the same cat artwork language
+// as the cat tiles in Stray Cats Mahjong.
 //
 // Run from the project root:
 //   swift scripts/generate_tile_icons.swift
 
 import AppKit
 
-// MARK: - SVG source (mirrors getCatSpriteXml("thai") + buildSpecialMarks("thai"))
+// MARK: - Ginger Mahjong cat sprite (mirrors getCatSpriteXml("ginger"))
 
 let catSvg = """
 <svg width="164" height="164" viewBox="0 0 164 164" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <ellipse cx="82" cy="137" rx="40" ry="12" fill="#5c433e" opacity="0.14"/>
-  <path d="M118 111c17 5 28 21 24 37-8 2-16-1-22-8 3-10-1-20-8-30" fill="#f4dbc0"/>
-  <path d="M122 113c13 5 21 15 20 29" fill="none" stroke="#5c433e" stroke-width="5" stroke-linecap="round" opacity="0.45"/>
-  <ellipse cx="82" cy="103" rx="36" ry="32" fill="#f4dbc0"/>
-  <ellipse cx="82" cy="103" rx="26" ry="21" fill="#f6ecdf" opacity="0.24"/>
-  <ellipse cx="62" cy="122" rx="10" ry="16" fill="#f4dbc0"/>
-  <ellipse cx="102" cy="122" rx="10" ry="16" fill="#f4dbc0"/>
-  <ellipse cx="66" cy="132" rx="12" ry="7" fill="#f6ecdf" opacity="0.9"/>
-  <ellipse cx="98" cy="132" rx="12" ry="7" fill="#f6ecdf" opacity="0.9"/>
-  <path d="M52 54 66 22l18 20" fill="#f4dbc0"/>
-  <path d="M112 54 98 22 80 42" fill="#f4dbc0"/>
-  <path d="M56 49 65 29l9 13" fill="#f6b9b0" opacity="0.95"/>
-  <path d="M108 49 99 29l-9 13" fill="#f6b9b0" opacity="0.95"/>
-  <circle cx="82" cy="62" r="34" fill="#f4dbc0"/>
-  <!-- thai special marks -->
-  <path d="M64 58c9-11 27-11 36 0v20c-6 8-13 12-18 12s-12-4-18-12V58Z" fill="#6a4a45" opacity="0.98"/>
-  <ellipse cx="46" cy="50" rx="12" ry="16" fill="#6a4a45"/>
-  <ellipse cx="118" cy="50" rx="12" ry="16" fill="#6a4a45"/>
-  <path d="M123 111c12 4 20 17 16 31-6 1-10-1-13-5 1-8-1-16-6-26l3 0Z" fill="#6a4a45"/>
-  <!-- eyes -->
+  <ellipse cx="82" cy="137" rx="40" ry="12" fill="#b66723" opacity="0.14"/>
+  <path d="M118 111c17 5 28 21 24 37-8 2-16-1-22-8 3-10-1-20-8-30" fill="#ef9c42"/>
+  <path d="M122 113c13 5 21 15 20 29" fill="none" stroke="#b66723" stroke-width="5" stroke-linecap="round" opacity="0.45"/>
+  <ellipse cx="82" cy="103" rx="36" ry="32" fill="#ef9c42"/>
+  <ellipse cx="82" cy="103" rx="26" ry="21" fill="#ffe3c7" opacity="0.24"/>
+  <ellipse cx="62" cy="122" rx="10" ry="16" fill="#ef9c42"/>
+  <ellipse cx="102" cy="122" rx="10" ry="16" fill="#ef9c42"/>
+  <ellipse cx="66" cy="132" rx="12" ry="7" fill="#ffe3c7" opacity="0.9"/>
+  <ellipse cx="98" cy="132" rx="12" ry="7" fill="#ffe3c7" opacity="0.9"/>
+  <path d="M52 54 66 22l18 20" fill="#ef9c42"/>
+  <path d="M112 54 98 22 80 42" fill="#ef9c42"/>
+  <path d="M56 49 65 29l9 13" fill="#f0b395" opacity="0.95"/>
+  <path d="M108 49 99 29l-9 13" fill="#f0b395" opacity="0.95"/>
+  <circle cx="82" cy="62" r="34" fill="#ef9c42"/>
+  <path d="M66 45h6v28h-6z" fill="#d77a25" opacity="0.95"/>
+  <path d="M79 42h6v31h-6z" fill="#d77a25" opacity="0.95"/>
+  <path d="M92 45h6v28h-6z" fill="#d77a25" opacity="0.95"/>
+  <path d="M56 92c8 4 13 10 15 18" fill="none" stroke="#d77a25" stroke-width="5" stroke-linecap="round"/>
+  <path d="M108 92c-8 4-13 10-15 18" fill="none" stroke="#d77a25" stroke-width="5" stroke-linecap="round"/>
   <ellipse cx="67" cy="62" rx="8" ry="11" fill="#ffffff" opacity="0.7"/>
   <ellipse cx="97" cy="62" rx="8" ry="11" fill="#ffffff" opacity="0.7"/>
-  <ellipse cx="67" cy="64" rx="5" ry="7" fill="#204d5d"/>
-  <ellipse cx="97" cy="64" rx="5" ry="7" fill="#204d5d"/>
+  <ellipse cx="67" cy="64" rx="5" ry="7" fill="#6d4f1b"/>
+  <ellipse cx="97" cy="64" rx="5" ry="7" fill="#6d4f1b"/>
   <circle cx="68" cy="61" r="1.8" fill="#ffffff"/>
   <circle cx="98" cy="61" r="1.8" fill="#ffffff"/>
-  <!-- muzzle -->
-  <ellipse cx="82" cy="83" rx="18" ry="13" fill="#f6ecdf"/>
-  <path d="M76 79c3-3 9-3 12 0-1 4-4 6-6 6s-5-2-6-6Z" fill="#8e554f"/>
-  <path d="M82 84v8" stroke="#5c433e" stroke-width="3" stroke-linecap="round"/>
-  <path d="M82 92c-5 4-10 5-14 4" stroke="#5c433e" stroke-width="3" stroke-linecap="round"/>
-  <path d="M82 92c5 4 10 5 14 4" stroke="#5c433e" stroke-width="3" stroke-linecap="round"/>
-  <!-- whiskers -->
-  <path d="M63 83c-8-2-14-2-20 0" stroke="#5c433e" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
-  <path d="M63 88c-8 0-14 1-20 4" stroke="#5c433e" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
-  <path d="M101 83c8-2 14-2 20 0" stroke="#5c433e" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
-  <path d="M101 88c8 0 14 1 20 4" stroke="#5c433e" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+  <ellipse cx="82" cy="83" rx="18" ry="13" fill="#ffe3c7"/>
+  <path d="M76 79c3-3 9-3 12 0-1 4-4 6-6 6s-5-2-6-6Z" fill="#bb6d51"/>
+  <path d="M82 84v8" stroke="#b66723" stroke-width="3" stroke-linecap="round"/>
+  <path d="M82 92c-5 4-10 5-14 4" stroke="#b66723" stroke-width="3" stroke-linecap="round"/>
+  <path d="M82 92c5 4 10 5 14 4" stroke="#b66723" stroke-width="3" stroke-linecap="round"/>
+  <path d="M63 83c-8-2-14-2-20 0" stroke="#b66723" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+  <path d="M63 88c-8 0-14 1-20 4" stroke="#b66723" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+  <path d="M101 83c8-2 14-2 20 0" stroke="#b66723" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+  <path d="M101 88c8 0 14 1 20 4" stroke="#b66723" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
 </svg>
 """
 
-// Thai breed backdrop: ["#f8e6cf", "#d0a98f"]
-// Full tile SVG: backdrop gradient rect + cat sprite centred at 88% of tile size
-func buildTileSvg(tileSize: Int) -> String {
+func buildTileSvg(tileSize: Int, transparentBackground: Bool) -> String {
     let ts = tileSize
-    let catSize = Int(Double(tileSize) * 0.88)
-    let offset = (tileSize - catSize) / 2
-    // Embed the cat SVG as a nested <svg> inside the tile
-    let catSvgEscaped = catSvg
-        .replacingOccurrences(of: "<svg ", with: "<svg x=\"\(offset)\" y=\"\(offset)\" width=\"\(catSize)\" height=\"\(catSize)\" ")
+    let margin = Int(Double(tileSize) * 0.04)
+    let tileX = margin
+    let tileY = margin
+    let tileW = ts - margin * 2
+    let tileH = ts - margin * 2
+    let tileRadius = Int(Double(tileW) * 0.13)
+    let frameInset = Int(Double(tileW) * 0.08)
+    let artX = tileX + frameInset
+    let artY = tileY + frameInset
+    let artW = tileW - frameInset * 2
+    let artH = tileH - frameInset * 2 - Int(Double(tileH) * 0.06)
+    let catSize = Int(Double(min(artW, artH)) * 0.86)
+    let catX = artX + (artW - catSize) / 2
+    let catY = artY + Int(Double(artH - catSize) * 0.1)
+
+    let catSvgPositioned = catSvg
+        .replacingOccurrences(of: "<svg ", with: "<svg x=\"\(catX)\" y=\"\(catY)\" width=\"\(catSize)\" height=\"\(catSize)\" ")
+
+    let backgroundLayer = transparentBackground
+        ? ""
+        : "<rect width=\"\(ts)\" height=\"\(ts)\" fill=\"url(#bg)\"/>"
+
     return """
     <svg width="\(ts)" height="\(ts)" viewBox="0 0 \(ts) \(ts)" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#f8e6cf"/>
-          <stop offset="100%" stop-color="#d0a98f"/>
+          <stop offset="0%" stop-color="#fde7b4"/>
+          <stop offset="100%" stop-color="#d4873a"/>
+        </linearGradient>
+        <linearGradient id="tileFace" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fff8ee"/>
+          <stop offset="100%" stop-color="#ead9b9"/>
         </linearGradient>
       </defs>
-      <rect width="\(ts)" height="\(ts)" fill="url(#bg)"/>
-      \(catSvgEscaped)
+      \(backgroundLayer)
+      <rect x="\(tileX + 10)" y="\(tileY + 18)" width="\(tileW)" height="\(tileH)" rx="\(tileRadius)" fill="#5e3d23" opacity="0.22"/>
+      <rect x="\(tileX)" y="\(tileY)" width="\(tileW)" height="\(tileH)" rx="\(tileRadius)" fill="url(#tileFace)" stroke="#7c5337" stroke-width="14"/>
+      <rect x="\(tileX + 20)" y="\(tileY + 20)" width="\(tileW - 40)" height="\(tileH - 40)" rx="\(tileRadius - 12)" fill="none" stroke="#fffcf5" stroke-opacity="0.52" stroke-width="5"/>
+      <rect x="\(artX)" y="\(artY)" width="\(artW)" height="\(artH)" rx="\(Int(Double(tileRadius) * 0.48))" fill="#fffaf2" stroke="#eadfc9" stroke-width="4"/>
+      \(catSvgPositioned)
     </svg>
     """
 }
@@ -102,8 +122,8 @@ func pngData(svgString: String, outputSize: Int) -> Data? {
     return bmp.representation(using: .png, properties: [:])
 }
 
-func writeIcon(path: String, tileSize: Int, outputSize: Int) throws {
-    let svg = buildTileSvg(tileSize: tileSize)
+func writeIcon(path: String, tileSize: Int, outputSize: Int, transparentBackground: Bool = false) throws {
+  let svg = buildTileSvg(tileSize: tileSize, transparentBackground: transparentBackground)
     guard let data = pngData(svgString: svg, outputSize: outputSize) else {
         throw NSError(domain: "IconGen", code: 1,
                       userInfo: [NSLocalizedDescriptionKey: "Failed to render \(path)"])
@@ -114,18 +134,9 @@ func writeIcon(path: String, tileSize: Int, outputSize: Int) throws {
 
 // MARK: - Output
 
-// icon.png — app icon with background, 1024px
 try writeIcon(path: "assets/icon.png", tileSize: 1024, outputSize: 1024)
-
-// adaptive-icon.png — foreground only for Android adaptive icon.
-// Android clips to a circle/squircle so we keep the full tile (gradient bg included)
-// at a larger canvas so the cat is fully visible inside the safe zone.
-try writeIcon(path: "assets/adaptive-icon.png", tileSize: 1024, outputSize: 1024)
-
-// splash-icon.png — used in Expo splash, smaller canvas
+try writeIcon(path: "assets/adaptive-icon.png", tileSize: 1024, outputSize: 1024, transparentBackground: true)
 try writeIcon(path: "assets/splash-icon.png", tileSize: 512, outputSize: 512)
-
-// favicon.png
 try writeIcon(path: "assets/favicon.png", tileSize: 196, outputSize: 196)
 
 print("done")

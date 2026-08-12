@@ -1,9 +1,10 @@
 import type { CatBreedId } from "../game/types";
 
-export type MahjongBreedId = Extract<CatBreedId, "kaoMani" | "thai" | "calico" | "tuxedo" | "ginger" | "russianBlue">;
+export type MahjongBreedId = Extract<CatBreedId, "kaoMani" | "persian" | "maineCoon" | "norwegianForest" | "burmese" | "thai" | "calico" | "tuxedo" | "ginger" | "russianBlue">;
 
-export const CAT_FACE_IDS = ["kaoMani", "thai", "calico", "tuxedo", "ginger", "russianBlue"] as const satisfies readonly MahjongBreedId[];
+export const CAT_FACE_IDS = ["kaoMani", "persian", "maineCoon", "norwegianForest", "burmese", "thai", "calico", "tuxedo", "ginger", "russianBlue"] as const satisfies readonly MahjongBreedId[];
 export const EXTRA_FACE_IDS = ["yarnBall", "fishBone", "milkBottle", "pawPrint", "bell", "moonCat"] as const;
+const LEVEL_GROUP_FACE_IDS = ["yarnBall", "fishBone", "milkBottle", "pawPrint", "bell", "kaoMani", "calico", "tuxedo", "ginger", "russianBlue", "moonCat", "persian", "maineCoon", "norwegianForest", "burmese", "thai"] as const satisfies readonly MahjongFaceId[];
 
 export type ExtraFaceId = (typeof EXTRA_FACE_IDS)[number];
 export type MahjongFaceId = MahjongBreedId | ExtraFaceId;
@@ -48,11 +49,20 @@ export type LevelConfig = {
   badge: string;
   layout: LayoutTemplate;
   tileCount: number;
+  facePool: MahjongFaceId[];
+  faceVarietyCount: number;
   hints: number;
   reshuffles: number;
   scoreMultiplier: number;
   difficultyLabel: string;
 };
+
+const TILE_ASPECT_RATIO = 1.52;
+const TILE_STEP_X_RATIO = 1;
+const TILE_STEP_Y_RATIO = 1;
+const TILE_LAYER_SHIFT_RATIO = 0;
+const TILE_LAYER_LIFT_RATIO = 0;
+const TILE_OVERLAP_EPSILON = 0.02;
 
 type Segment = {
   layer: number;
@@ -63,10 +73,10 @@ type Segment = {
 };
 
 const TILE_IVORY_PALETTE = {
-  frameTop: "#fff8ec",
-  frameBottom: "#f3ead8",
-  accent: "#e5d5bb",
-  shadow: "#b9a98d",
+  frameTop: "#fffaf3",
+  frameBottom: "#eee4d3",
+  accent: "#b6bcc5",   // soft grey band / side transition
+  shadow: "#7a838f",   // lower grey half / deep edge
 };
 
 const FACE_PALETTES: Record<MahjongFaceId, TileFace> = {
@@ -77,6 +87,42 @@ const FACE_PALETTES: Record<MahjongFaceId, TileFace> = {
     kind: "breed",
     breedId: "kaoMani",
     lineColor: "#7da9c8",
+    palette: TILE_IVORY_PALETTE,
+  },
+  persian: {
+    id: "persian",
+    name: "Персидская",
+    shortName: "PS",
+    kind: "breed",
+    breedId: "persian",
+    lineColor: "#a77b68",
+    palette: TILE_IVORY_PALETTE,
+  },
+  maineCoon: {
+    id: "maineCoon",
+    name: "Мэйн-кун",
+    shortName: "MC",
+    kind: "breed",
+    breedId: "maineCoon",
+    lineColor: "#624633",
+    palette: TILE_IVORY_PALETTE,
+  },
+  norwegianForest: {
+    id: "norwegianForest",
+    name: "Норвежский лесной",
+    shortName: "NF",
+    kind: "breed",
+    breedId: "norwegianForest",
+    lineColor: "#6b4a34",
+    palette: TILE_IVORY_PALETTE,
+  },
+  burmese: {
+    id: "burmese",
+    name: "Бурма",
+    shortName: "BU",
+    kind: "breed",
+    breedId: "burmese",
+    lineColor: "#7a5241",
     palette: TILE_IVORY_PALETTE,
   },
   thai: {
@@ -209,191 +255,138 @@ function createManualLayoutTemplate(key: string, name: string, difficulty: numbe
     throw new Error(`Layout ${key} must contain an even tile count of at least 12, received ${sortedSlots.length}`);
   }
 
+  const lookup = new Set(sortedSlots.map((slot) => getSlotKey(slot)));
+  const unsupportedSlots = sortedSlots.filter(
+    (slot) => slot.layer > 0 && !lookup.has(getSlotKey({ ...slot, layer: slot.layer - 1 })),
+  );
+
+  if (unsupportedSlots.length > 0) {
+    throw new Error(
+      `Layout ${key} contains unsupported upper tiles: ${unsupportedSlots
+        .map((slot) => getSlotKey(slot))
+        .join(", ")}`,
+    );
+  }
+
   return { key, name, difficulty, slots: sortedSlots };
 }
 
+function favorPortraitLayout(template: LayoutTemplate): LayoutTemplate {
+  return template;
+}
+
+function buildCenteredRowSlots(layer: number, startRow: number, rowWidths: number[], centerCol: number): LayoutSlot[] {
+  const slots: LayoutSlot[] = [];
+
+  rowWidths.forEach((rowWidth, rowOffset) => {
+    const startCol = centerCol - Math.floor(rowWidth / 2);
+
+    for (let colOffset = 0; colOffset < rowWidth; colOffset += 1) {
+      slots.push({
+        layer,
+        row: startRow + rowOffset,
+        col: startCol + colOffset,
+      });
+    }
+  });
+
+  return slots;
+}
+
+function createPyramidLayoutTemplate(
+  key: string,
+  name: string,
+  difficulty: number,
+  bands: Array<{ layer: number; startRow: number; rowWidths: number[]; centerCol: number }>,
+): LayoutTemplate {
+  for (const band of bands) {
+    for (let rowIndex = 0; rowIndex < band.rowWidths.length - 1; rowIndex += 1) {
+      const upperRowWidth = band.rowWidths[rowIndex];
+      const lowerRowWidth = band.rowWidths[rowIndex + 1];
+
+      if (lowerRowWidth < upperRowWidth) {
+        throw new Error(
+          `Layout ${key} has unsupported row pyramid in layer ${band.layer}: row ${band.startRow + rowIndex} width ${upperRowWidth} exceeds row ${band.startRow + rowIndex + 1} width ${lowerRowWidth}`,
+        );
+      }
+    }
+  }
+
+  const slots = bands.flatMap((band) => buildCenteredRowSlots(band.layer, band.startRow, band.rowWidths, band.centerCol));
+  return createManualLayoutTemplate(key, name, difficulty, slots);
+}
+
 const EARLY_LAYOUT_TEMPLATES: LayoutTemplate[] = [
-  createManualLayoutTemplate("doorstep-arch", "Арка у подъезда", 1, [
-    { layer: 0, row: 2, col: 0 },
-    { layer: 0, row: 2, col: 1 },
-    { layer: 0, row: 2, col: 2 },
-    { layer: 0, row: 2, col: 3 },
-    { layer: 0, row: 2, col: 4 },
-    { layer: 0, row: 2, col: 5 },
-    { layer: 0, row: 1, col: 1 },
-    { layer: 0, row: 1, col: 2 },
-    { layer: 0, row: 1, col: 3 },
-    { layer: 0, row: 1, col: 4 },
-    { layer: 1, row: 0, col: 2 },
-    { layer: 1, row: 0, col: 3 },
+  createPyramidLayoutTemplate("warm-steps", "Тёплая ступенька", 1, [
+    { layer: 0, startRow: 0, rowWidths: [4, 4], centerCol: 3 },
+    { layer: 1, startRow: 0, rowWidths: [2], centerCol: 3 },
+    { layer: 2, startRow: 0, rowWidths: [2], centerCol: 3 },
   ]),
-  createManualLayoutTemplate("lantern-knot", "Уличный фонарь", 1, [
-    { layer: 0, row: 0, col: 2 },
-    { layer: 0, row: 1, col: 1 },
-    { layer: 0, row: 1, col: 2 },
-    { layer: 0, row: 1, col: 3 },
-    { layer: 0, row: 2, col: 0 },
-    { layer: 0, row: 2, col: 1 },
-    { layer: 0, row: 2, col: 2 },
-    { layer: 0, row: 2, col: 3 },
-    { layer: 0, row: 2, col: 4 },
-    { layer: 0, row: 3, col: 1 },
-    { layer: 0, row: 3, col: 2 },
-    { layer: 0, row: 3, col: 3 },
-    { layer: 0, row: 4, col: 2 },
-    { layer: 1, row: 1, col: 2 },
-    { layer: 1, row: 2, col: 1 },
-    { layer: 1, row: 2, col: 3 },
+  createPyramidLayoutTemplate("courtyard-mound", "Дворовая горка", 1, [
+    { layer: 0, startRow: 0, rowWidths: [4, 4, 4], centerCol: 3 },
+    { layer: 1, startRow: 1, rowWidths: [2, 2], centerCol: 3 },
   ]),
-  createManualLayoutTemplate("fishbone-turn", "Рыбья косточка", 2, [
-    { layer: 0, row: 0, col: 2 },
-    { layer: 0, row: 0, col: 3 },
-    { layer: 0, row: 0, col: 4 },
-    { layer: 0, row: 1, col: 1 },
-    { layer: 0, row: 1, col: 2 },
-    { layer: 0, row: 1, col: 3 },
-    { layer: 0, row: 1, col: 4 },
-    { layer: 0, row: 1, col: 5 },
-    { layer: 0, row: 2, col: 0 },
-    { layer: 0, row: 2, col: 1 },
-    { layer: 0, row: 2, col: 2 },
-    { layer: 0, row: 2, col: 3 },
-    { layer: 0, row: 2, col: 4 },
-    { layer: 0, row: 2, col: 5 },
-    { layer: 0, row: 2, col: 6 },
-    { layer: 0, row: 3, col: 2 },
-    { layer: 0, row: 3, col: 3 },
-    { layer: 0, row: 3, col: 4 },
-    { layer: 1, row: 1, col: 3 },
-    { layer: 1, row: 2, col: 3 },
+  createPyramidLayoutTemplate("market-pyramid", "Рыночная пирамидка", 2, [
+    { layer: 0, startRow: 0, rowWidths: [4, 4, 4, 6], centerCol: 4 },
+    { layer: 1, startRow: 1, rowWidths: [2], centerCol: 4 },
   ]),
-  createManualLayoutTemplate("courtyard-bell", "Дворовый колокол", 2, [
-    { layer: 0, row: 0, col: 3 },
-    { layer: 0, row: 0, col: 4 },
-    { layer: 0, row: 1, col: 2 },
-    { layer: 0, row: 1, col: 3 },
-    { layer: 0, row: 1, col: 4 },
-    { layer: 0, row: 1, col: 5 },
-    { layer: 0, row: 2, col: 1 },
-    { layer: 0, row: 2, col: 2 },
-    { layer: 0, row: 2, col: 3 },
-    { layer: 0, row: 2, col: 4 },
-    { layer: 0, row: 2, col: 5 },
-    { layer: 0, row: 2, col: 6 },
-    { layer: 0, row: 3, col: 0 },
-    { layer: 0, row: 3, col: 1 },
-    { layer: 0, row: 3, col: 2 },
-    { layer: 0, row: 3, col: 3 },
-    { layer: 0, row: 3, col: 4 },
-    { layer: 0, row: 3, col: 5 },
-    { layer: 0, row: 3, col: 6 },
-    { layer: 0, row: 3, col: 7 },
-    { layer: 0, row: 4, col: 2 },
-    { layer: 0, row: 4, col: 3 },
-    { layer: 0, row: 4, col: 4 },
-    { layer: 0, row: 4, col: 5 },
+  createPyramidLayoutTemplate("roof-mound", "Крыши холмом", 2, [
+    { layer: 0, startRow: 0, rowWidths: [4, 4, 4, 6], centerCol: 4 },
+    { layer: 1, startRow: 1, rowWidths: [4], centerCol: 4 },
+    { layer: 2, startRow: 1, rowWidths: [2], centerCol: 4 },
   ]),
-  createManualLayoutTemplate("crescent-stairs", "Лунный серп", 3, [
-    { layer: 0, row: 0, col: 4 },
-    { layer: 0, row: 0, col: 5 },
-    { layer: 0, row: 1, col: 2 },
-    { layer: 0, row: 1, col: 3 },
-    { layer: 0, row: 1, col: 4 },
-    { layer: 0, row: 1, col: 5 },
-    { layer: 0, row: 2, col: 1 },
-    { layer: 0, row: 2, col: 2 },
-    { layer: 0, row: 2, col: 3 },
-    { layer: 0, row: 2, col: 5 },
-    { layer: 0, row: 2, col: 6 },
-    { layer: 0, row: 2, col: 7 },
-    { layer: 0, row: 3, col: 0 },
-    { layer: 0, row: 3, col: 1 },
-    { layer: 0, row: 3, col: 2 },
-    { layer: 0, row: 3, col: 5 },
-    { layer: 0, row: 3, col: 6 },
-    { layer: 0, row: 3, col: 7 },
-    { layer: 0, row: 4, col: 1 },
-    { layer: 0, row: 4, col: 2 },
-    { layer: 0, row: 4, col: 3 },
-    { layer: 0, row: 4, col: 4 },
-    { layer: 0, row: 4, col: 5 },
-    { layer: 0, row: 5, col: 3 },
-    { layer: 0, row: 5, col: 4 },
-    { layer: 0, row: 5, col: 5 },
-    { layer: 1, row: 2, col: 4 },
-    { layer: 1, row: 3, col: 4 },
+  createPyramidLayoutTemplate("moon-terrace", "Лунная терраса", 3, [
+    { layer: 0, startRow: 0, rowWidths: [6, 6, 6, 6], centerCol: 5 },
+    { layer: 1, startRow: 1, rowWidths: [4], centerCol: 5 },
   ]),
-  createManualLayoutTemplate("cat-mask", "Кошачья маска", 3, [
-    { layer: 0, row: 0, col: 2 },
-    { layer: 0, row: 0, col: 5 },
-    { layer: 0, row: 1, col: 1 },
-    { layer: 0, row: 1, col: 2 },
-    { layer: 0, row: 1, col: 3 },
-    { layer: 0, row: 1, col: 4 },
-    { layer: 0, row: 1, col: 5 },
-    { layer: 0, row: 1, col: 6 },
-    { layer: 0, row: 2, col: 0 },
-    { layer: 0, row: 2, col: 1 },
-    { layer: 0, row: 2, col: 2 },
-    { layer: 0, row: 2, col: 3 },
-    { layer: 0, row: 2, col: 4 },
-    { layer: 0, row: 2, col: 5 },
-    { layer: 0, row: 2, col: 6 },
-    { layer: 0, row: 2, col: 7 },
-    { layer: 0, row: 3, col: 1 },
-    { layer: 0, row: 3, col: 2 },
-    { layer: 0, row: 3, col: 5 },
-    { layer: 0, row: 3, col: 6 },
-    { layer: 0, row: 4, col: 1 },
-    { layer: 0, row: 4, col: 2 },
-    { layer: 0, row: 4, col: 3 },
-    { layer: 0, row: 4, col: 4 },
-    { layer: 0, row: 4, col: 5 },
-    { layer: 0, row: 4, col: 6 },
-    { layer: 1, row: 1, col: 2 },
-    { layer: 1, row: 1, col: 3 },
-    { layer: 1, row: 1, col: 4 },
-    { layer: 1, row: 1, col: 5 },
-    { layer: 1, row: 2, col: 3 },
-    { layer: 1, row: 2, col: 4 },
+  createPyramidLayoutTemplate("cat-shrine", "Кошачий курган", 3, [
+    { layer: 0, startRow: 0, rowWidths: [6, 6, 6, 6], centerCol: 5 },
+    { layer: 1, startRow: 1, rowWidths: [4, 4], centerCol: 5 },
   ]),
-];
+].map(favorPortraitLayout);
 
 export const LAYOUT_TEMPLATES: LayoutTemplate[] = [
-  createLayoutTemplate("alley-steps", "Аллейные ступени", 1, [
-    { layer: 0, startRow: 0, rowCount: 6, startCol: 2, colCount: 8 },
-    { layer: 1, startRow: 1, rowCount: 4, startCol: 3, colCount: 6 },
+  createPyramidLayoutTemplate("lane-pyramid", "Пирамида переулка", 1, [
+    { layer: 0, startRow: 0, rowWidths: [6, 6, 6, 6, 8], centerCol: 5 },
+    { layer: 1, startRow: 1, rowWidths: [4], centerCol: 5 },
   ]),
-  createLayoutTemplate("rooftop-terrace", "Крыши двора", 2, [
-    { layer: 0, startRow: 0, rowCount: 6, startCol: 1, colCount: 10 },
-    { layer: 1, startRow: 1, rowCount: 3, startCol: 4, colCount: 4 },
+  createPyramidLayoutTemplate("courtyard-pyramid", "Пирамида двора", 2, [
+    { layer: 0, startRow: 0, rowWidths: [6, 6, 6, 6, 8], centerCol: 5 },
+    { layer: 1, startRow: 1, rowWidths: [4, 4], centerCol: 5 },
+    { layer: 2, startRow: 1, rowWidths: [2], centerCol: 5 },
   ]),
-  createLayoutTemplate("market-line", "Ночной рынок", 3, [
-    { layer: 0, startRow: 0, rowCount: 4, startCol: 0, colCount: 12 },
-    { layer: 1, startRow: 0, rowCount: 4, startCol: 3, colCount: 6 },
+  createPyramidLayoutTemplate("moon-pyramid", "Лунная пирамида", 3, [
+    { layer: 0, startRow: 0, rowWidths: [6, 6, 6, 6, 8], centerCol: 5 },
+    { layer: 1, startRow: 1, rowWidths: [6, 6], centerCol: 5 },
+    { layer: 2, startRow: 1, rowWidths: [4], centerCol: 5 },
   ]),
-  createLayoutTemplate("courtyard-gate", "Арка двора", 4, [
-    { layer: 0, startRow: 0, rowCount: 6, startCol: 1, colCount: 10 },
-    { layer: 1, startRow: 2, rowCount: 2, startCol: 3, colCount: 6 },
+  createPyramidLayoutTemplate("roof-pyramid", "Пирамида крыш", 4, [
+    { layer: 0, startRow: 0, rowWidths: [6, 6, 6, 6, 8], centerCol: 5 },
+    { layer: 1, startRow: 1, rowWidths: [6, 6], centerCol: 5 },
+    { layer: 2, startRow: 1, rowWidths: [4, 4], centerCol: 5 },
+    { layer: 3, startRow: 1, rowWidths: [2], centerCol: 5 },
   ]),
-  createLayoutTemplate("watchtower", "Сторожевая башня", 5, [
-    { layer: 0, startRow: 0, rowCount: 6, startCol: 2, colCount: 8 },
-    { layer: 1, startRow: 1, rowCount: 4, startCol: 4, colCount: 4 },
-    { layer: 2, startRow: 2, rowCount: 2, startCol: 4, colCount: 4 },
+  createPyramidLayoutTemplate("temple-pyramid", "Храмовая пирамида", 5, [
+    { layer: 0, startRow: 0, rowWidths: [4, 8, 8, 8, 8], centerCol: 5 },
+    { layer: 1, startRow: 1, rowWidths: [8, 8], centerCol: 5 },
+    { layer: 2, startRow: 1, rowWidths: [4, 4], centerCol: 5 },
+    { layer: 3, startRow: 1, rowWidths: [4], centerCol: 5 },
   ]),
-  createLayoutTemplate("cat-temple", "Храм бродячих котов", 6, [
-    { layer: 0, startRow: 1, rowCount: 4, startCol: 2, colCount: 8 },
-    { layer: 1, startRow: 0, rowCount: 5, startCol: 4, colCount: 4 },
-    { layer: 2, startRow: 1, rowCount: 4, startCol: 5, colCount: 3 },
-    { layer: 3, startRow: 2, rowCount: 2, startCol: 4, colCount: 4 },
+  createPyramidLayoutTemplate("grand-pyramid", "Большая пирамида", 6, [
+    { layer: 0, startRow: 0, rowWidths: [8, 8, 8, 8, 8], centerCol: 6 },
+    { layer: 1, startRow: 1, rowWidths: [8, 8], centerCol: 6 },
+    { layer: 2, startRow: 1, rowWidths: [6, 6], centerCol: 6 },
+    { layer: 3, startRow: 1, rowWidths: [4], centerCol: 6 },
   ]),
-];
+].map(favorPortraitLayout);
 
 const LEVEL_BADGES = ["Тёплый старт", "Лунный патруль", "Город просыпается", "Крыши зовут", "Густой туман", "Последний квартал"];
 const DIFFICULTY_LABELS = ["Очень легко", "Легко", "Средне", "Выше среднего", "Сложно", "Очень сложно"];
 const MIN_TILE_COUNT = 12;
 const MAX_TILE_COUNT = 72;
 const LEVEL_TILE_STEP = 4;
+export const LEVELS_PER_GROUP = 12;
+export const LEVEL_GROUP_COUNT = LEVEL_GROUP_FACE_IDS.length;
 
 export function getTileFace(faceId: MahjongFaceId): TileFace {
   return FACE_PALETTES[faceId];
@@ -401,6 +394,35 @@ export function getTileFace(faceId: MahjongFaceId): TileFace {
 
 export function getAllFaceIds(): MahjongFaceId[] {
   return [...CAT_FACE_IDS, ...EXTRA_FACE_IDS];
+}
+
+export function getFaceVarietyCountForLevel(level: number): number {
+  void level;
+  return getAllFaceIds().length;
+}
+
+export function getFacePoolForLevel(level: number): MahjongFaceId[] {
+  void level;
+  return getAllFaceIds();
+}
+
+export function getLevelGroupSymbolFaceId(groupIndex: number): MahjongFaceId {
+  const faces = LEVEL_GROUP_FACE_IDS;
+  const safeIndex = Math.max(0, Math.min(faces.length - 1, Math.floor(groupIndex)));
+  return faces[safeIndex];
+}
+
+export function getLevelGroupIndex(level: number): number {
+  const normalizedLevel = Math.max(1, Math.floor(level));
+  return Math.floor((normalizedLevel - 1) / LEVELS_PER_GROUP);
+}
+
+export function getLevelRangeForGroup(groupIndex: number) {
+  const safeGroupIndex = Math.max(0, Math.floor(groupIndex));
+  const startLevel = safeGroupIndex * LEVELS_PER_GROUP + 1;
+  const endLevel = startLevel + LEVELS_PER_GROUP - 1;
+
+  return { startLevel, endLevel };
 }
 
 export function getLevelTileCount(level: number): number {
@@ -416,7 +438,8 @@ export function getLevelConfig(level: number): LevelConfig {
   const layout = earlyTemplate ?? LAYOUT_TEMPLATES[templateIndex];
   const resolvedTileCount = earlyTemplate ? earlyTemplate.slots.length : Math.min(layout.slots.length, tileCount);
   const badge = LEVEL_BADGES[Math.min(LEVEL_BADGES.length - 1, earlyTemplate ? earlyTemplate.difficulty - 1 : templateIndex)];
-  const hints = Math.max(0, 3 - Math.floor((normalizedLevel - 1) / 6));
+  const facePool = getFacePoolForLevel(normalizedLevel);
+  const hints = 3;
   const reshuffles = Math.max(1, 3 - Math.floor((normalizedLevel - 1) / 5));
   const scoreMultiplier = 1 + (normalizedLevel - 1) * 0.08;
 
@@ -426,6 +449,8 @@ export function getLevelConfig(level: number): LevelConfig {
     badge,
     layout,
     tileCount: resolvedTileCount,
+    facePool,
+    faceVarietyCount: facePool.length,
     hints,
     reshuffles,
     scoreMultiplier,
@@ -442,12 +467,49 @@ export function getSlotKey(slot: LayoutSlot): string {
   return `${slot.layer}:${slot.row}:${slot.col}`;
 }
 
+function getProjectedTileBounds(slot: LayoutSlot) {
+  const left = slot.col * TILE_STEP_X_RATIO - slot.layer * TILE_LAYER_SHIFT_RATIO;
+  const top = slot.row * TILE_STEP_Y_RATIO - slot.layer * (TILE_LAYER_LIFT_RATIO / TILE_ASPECT_RATIO);
+
+  return {
+    left,
+    top,
+    right: left + 1,
+    bottom: top + 1,
+  };
+}
+
+function tilesOverlap(left: LayoutSlot, right: LayoutSlot): boolean {
+  const leftBounds = getProjectedTileBounds(left);
+  const rightBounds = getProjectedTileBounds(right);
+
+  return (
+    Math.min(leftBounds.right, rightBounds.right) - Math.max(leftBounds.left, rightBounds.left) > TILE_OVERLAP_EPSILON
+    && Math.min(leftBounds.bottom, rightBounds.bottom) - Math.max(leftBounds.top, rightBounds.top) > TILE_OVERLAP_EPSILON
+  );
+}
+
+export function isSlotObscured(slot: LayoutSlot, remainingSlots: LayoutSlot[]): boolean {
+  return remainingSlots.some(
+    (candidate) =>
+      getSlotKey(candidate) !== getSlotKey(slot)
+      && candidate.layer === slot.layer
+      && candidate.row > slot.row
+      && tilesOverlap(slot, candidate),
+  );
+}
+
+export function isSlotCovered(slot: LayoutSlot, remainingSlots: LayoutSlot[]): boolean {
+  return remainingSlots.some((candidate) => candidate.layer > slot.layer && tilesOverlap(slot, candidate));
+}
+
 export function isSlotFree(slot: LayoutSlot, remainingSlots: LayoutSlot[]): boolean {
   const lookup = createLookup(remainingSlots);
-  const covered = lookup.has(getSlotKey({ ...slot, layer: slot.layer + 1 }));
+  const covered = isSlotCovered(slot, remainingSlots);
+  const obscured = isSlotObscured(slot, remainingSlots);
   const leftBlocked = lookup.has(getSlotKey({ ...slot, col: slot.col - 1 }));
   const rightBlocked = lookup.has(getSlotKey({ ...slot, col: slot.col + 1 }));
-  return !covered && (!leftBlocked || !rightBlocked);
+  return !covered && !obscured && (!leftBlocked || !rightBlocked);
 }
 
 export function getFreeSlots(slots: LayoutSlot[]): LayoutSlot[] {
@@ -474,6 +536,115 @@ function chooseFreePair(freeSlots: LayoutSlot[]): [LayoutSlot, LayoutSlot] {
   return [sorted[0], sorted[sorted.length - 1]];
 }
 
+function getMirroredFreeSlot(
+  slot: LayoutSlot,
+  lookup: Map<string, LayoutSlot>,
+  bounds: ReturnType<typeof getLayoutBounds>,
+) {
+  return lookup.get(
+    getSlotKey({
+      layer: slot.layer,
+      row: slot.row,
+      col: bounds.minCol + bounds.maxCol - slot.col,
+    }),
+  ) ?? null;
+}
+
+function listCandidatePairs(freeSlots: LayoutSlot[]): Array<[LayoutSlot, LayoutSlot]> {
+  const sorted = [...freeSlots].sort(
+    (left, right) =>
+      right.layer - left.layer
+      || right.row - left.row
+      || Math.abs(right.col - left.col)
+      || left.col - right.col,
+  );
+  const bounds = getLayoutBounds(sorted);
+  const lookup = new Map(sorted.map((slot) => [getSlotKey(slot), slot]));
+  const mirroredCandidates: Array<{ pair: [LayoutSlot, LayoutSlot]; score: number }> = [];
+  const visitedMirrorKeys = new Set<string>();
+
+  for (const slot of sorted) {
+    const slotKey = getSlotKey(slot);
+
+    if (visitedMirrorKeys.has(slotKey)) {
+      continue;
+    }
+
+    const mirroredSlot = getMirroredFreeSlot(slot, lookup, bounds);
+
+    if (!mirroredSlot || mirroredSlot === slot) {
+      continue;
+    }
+
+    const mirroredKey = getSlotKey(mirroredSlot);
+    visitedMirrorKeys.add(slotKey);
+    visitedMirrorKeys.add(mirroredKey);
+    mirroredCandidates.push({
+      pair: [slot, mirroredSlot],
+      score: (slot.layer + mirroredSlot.layer) * 100 + (slot.row + mirroredSlot.row) * 10 + Math.abs(slot.col - mirroredSlot.col),
+    });
+  }
+
+  if (mirroredCandidates.length > 0) {
+    return mirroredCandidates.sort((left, right) => right.score - left.score).map((entry) => entry.pair);
+  }
+
+  const candidates: Array<{ pair: [LayoutSlot, LayoutSlot]; score: number }> = [];
+
+  for (let leftIndex = 0; leftIndex < sorted.length - 1; leftIndex += 1) {
+    for (let rightIndex = leftIndex + 1; rightIndex < sorted.length; rightIndex += 1) {
+      const left = sorted[leftIndex];
+      const right = sorted[rightIndex];
+      candidates.push({
+        pair: [left, right],
+        score: (left.layer + right.layer) * 100 + (left.row + right.row) * 10 + Math.abs(left.col - right.col),
+      });
+    }
+  }
+
+  return candidates.sort((left, right) => right.score - left.score).map((entry) => entry.pair);
+}
+
+function findRemovalOrderWithBacktracking(slots: LayoutSlot[]): LayoutSlot[][] | null {
+  const failedStates = new Set<string>();
+
+  function search(remainingSlots: LayoutSlot[]): LayoutSlot[][] | null {
+    if (remainingSlots.length === 0) {
+      return [];
+    }
+
+    const stateKey = remainingSlots
+      .map((slot) => getSlotKey(slot))
+      .sort()
+      .join("|");
+
+    if (failedStates.has(stateKey)) {
+      return null;
+    }
+
+    const freeSlots = getFreeSlots(remainingSlots);
+
+    if (freeSlots.length < 2) {
+      failedStates.add(stateKey);
+      return null;
+    }
+
+    for (const [firstSlot, secondSlot] of listCandidatePairs(freeSlots)) {
+      const nextSlots = removeSlots(remainingSlots, new Set([getSlotKey(firstSlot), getSlotKey(secondSlot)]));
+      const suffix = search(nextSlots);
+
+      if (suffix) {
+        return [[firstSlot, secondSlot], ...suffix];
+      }
+    }
+
+    failedStates.add(stateKey);
+    return null;
+  }
+
+  return search([...slots].sort((left, right) => left.layer - right.layer || left.row - right.row || left.col - right.col));
+}
+
 function buildRemovalOrder(slots: LayoutSlot[], maxAttempts = 120): LayoutSlot[][] {
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     let remainingSlots = shuffleItems(slots);
@@ -498,24 +669,145 @@ function buildRemovalOrder(slots: LayoutSlot[], maxAttempts = 120): LayoutSlot[]
     }
   }
 
+  const fallbackOrder = findRemovalOrderWithBacktracking(slots);
+
+  if (fallbackOrder) {
+    return fallbackOrder;
+  }
+
   throw new Error("Unable to build a solvable removal order for the selected layout");
 }
 
-function buildFacePairs(pairCount: number): MahjongFaceId[] {
+function buildFacePairs(pairCount: number, facePool: MahjongFaceId[]): MahjongFaceId[] {
+  const sourceFaces = facePool.length > 0 ? facePool : getAllFaceIds();
   const pairs: MahjongFaceId[] = [];
 
-  for (const faceId of getAllFaceIds()) {
-    pairs.push(faceId, faceId, faceId);
+  while (pairs.length < pairCount) {
+    pairs.push(...shuffleItems(sourceFaces));
   }
 
-  return shuffleItems(pairs).slice(0, pairCount);
+  return pairs.slice(0, pairCount);
+}
+
+// Returns a list of all slot keys that must be removed when removing `slot`
+// (the slot itself plus all slots stacked directly above it in the same column).
+function computeRemovalCascade(
+  slot: LayoutSlot,
+  slotSet: Set<string>,
+  alreadyRemoved: Set<string>,
+  maxLayer: number,
+): string[] {
+  const keys: string[] = [getSlotKey(slot)];
+
+  for (let l = slot.layer + 1; l <= maxLayer; l += 1) {
+    const key = getSlotKey({ row: slot.row, col: slot.col, layer: l });
+
+    if (slotSet.has(key) && !alreadyRemoved.has(key)) {
+      keys.push(key);
+    } else {
+      break;
+    }
+  }
+
+  return keys;
+}
+
+function getVerticalMirrorSlot(
+  slot: LayoutSlot,
+  slotLookup: Map<string, LayoutSlot>,
+  bounds: ReturnType<typeof getLayoutBounds>,
+) {
+  return slotLookup.get(
+    getSlotKey({
+      layer: slot.layer,
+      row: slot.row,
+      col: bounds.minCol + bounds.maxCol - slot.col,
+    }),
+  ) ?? null;
+}
+
+function removeSymmetricCandidatePairs(
+  template: LayoutTemplate,
+  candidates: LayoutSlot[],
+  slotSet: Set<string>,
+  removed: Set<string>,
+  maxLayer: number,
+  targetRemoveCount: number,
+) {
+  const bounds = getLayoutBounds(template.slots);
+  const slotLookup = new Map(template.slots.map((slot) => [getSlotKey(slot), slot]));
+
+  for (const slot of candidates) {
+    if (removed.size >= targetRemoveCount) {
+      break;
+    }
+
+    const mirroredSlot = getVerticalMirrorSlot(slot, slotLookup, bounds);
+
+    if (!mirroredSlot || mirroredSlot === slot) {
+      continue;
+    }
+
+    if (removed.has(getSlotKey(slot)) || removed.has(getSlotKey(mirroredSlot))) {
+      continue;
+    }
+
+    const keysA = computeRemovalCascade(slot, slotSet, removed, maxLayer);
+    const tempRemoved = new Set([...removed, ...keysA]);
+    const keysB = computeRemovalCascade(mirroredSlot, slotSet, tempRemoved, maxLayer);
+    const combinedKeys = [...keysA, ...keysB];
+    const remaining = template.slots.length - removed.size - combinedKeys.length;
+
+    if (remaining >= 12 && remaining % 2 === 0) {
+      for (const key of combinedKeys) {
+        removed.add(key);
+      }
+    }
+  }
+}
+
+// Post-process a layout template by punching random holes through the stack.
+// Every removed tile follows the support rule: removing (r,c,l) also removes
+// all tiles stacked directly above it. Holes are always mirrored relative to the
+// vertical axis of the template so the silhouette stays symmetric.
+export function applyRandomGaps(template: LayoutTemplate, gapFraction: number): LayoutTemplate {
+  const maxLayer = Math.max(...template.slots.map((s) => s.layer));
+
+  if (maxLayer === 0 || template.slots.length < 16) {
+    return template;
+  }
+
+  const slotSet = new Set(template.slots.map((s) => getSlotKey(s)));
+  const removed = new Set<string>();
+  const totalTargetRemoveCount = Math.max(2, Math.round(template.slots.length * gapFraction));
+  const bounds = getLayoutBounds(template.slots);
+  const lowerLayerCandidates = shuffleItems(
+    template.slots.filter((s) => s.layer === 0 && s.col < (bounds.minCol + bounds.maxCol) / 2),
+  );
+  const upperLayerCandidates = shuffleItems(
+    template.slots.filter((s) => s.layer > 0 && s.col < (bounds.minCol + bounds.maxCol) / 2),
+  );
+  const lowerLayerTarget = Math.min(totalTargetRemoveCount, Math.max(2, Math.round(totalTargetRemoveCount * 0.45)));
+
+  removeSymmetricCandidatePairs(template, lowerLayerCandidates, slotSet, removed, maxLayer, lowerLayerTarget);
+  removeSymmetricCandidatePairs(template, upperLayerCandidates, slotSet, removed, maxLayer, totalTargetRemoveCount);
+
+  if (removed.size === 0) {
+    return template;
+  }
+
+  return {
+    ...template,
+    key: template.key + "-g",
+    slots: template.slots.filter((s) => !removed.has(getSlotKey(s))),
+  };
 }
 
 export function createSolvableDeal(levelConfig: LevelConfig): MahjongTile[] {
   const removalOrder = buildRemovalOrder(levelConfig.layout.slots);
   const pairCount = Math.max(1, Math.floor(levelConfig.tileCount / 2));
   const selectedOrder = removalOrder.slice(-pairCount);
-  const pairFaces = buildFacePairs(pairCount);
+  const pairFaces = buildFacePairs(pairCount, levelConfig.facePool);
 
   return selectedOrder.flatMap((pairSlots, pairIndex) => {
     const faceId = pairFaces[pairIndex];
@@ -537,9 +829,8 @@ export function isTileFree(tile: MahjongTile, tiles: MahjongTile[]): boolean {
   }
 
   const activeTiles = tiles.filter((candidate) => !candidate.removed);
-  const covered = activeTiles.some(
-    (candidate) => candidate.id !== tile.id && candidate.row === tile.row && candidate.col === tile.col && candidate.layer > tile.layer,
-  );
+  const covered = isSlotCovered(tile, activeTiles);
+  const obscured = isSlotObscured(tile, activeTiles);
   const leftBlocked = activeTiles.some(
     (candidate) => candidate.id !== tile.id && candidate.row === tile.row && candidate.col === tile.col - 1 && candidate.layer === tile.layer,
   );
@@ -547,7 +838,7 @@ export function isTileFree(tile: MahjongTile, tiles: MahjongTile[]): boolean {
     (candidate) => candidate.id !== tile.id && candidate.row === tile.row && candidate.col === tile.col + 1 && candidate.layer === tile.layer,
   );
 
-  return !covered && (!leftBlocked || !rightBlocked);
+  return !covered && !obscured && (!leftBlocked || !rightBlocked);
 }
 
 export function getFreeTiles(tiles: MahjongTile[]): MahjongTile[] {
@@ -656,12 +947,33 @@ export function reshuffleRemainingTiles(tiles: MahjongTile[]): MahjongTile[] {
 }
 
 export function getLayoutBounds(slots: LayoutSlot[]) {
+  if (slots.length === 0) {
+    return {
+      minCol: 0,
+      maxCol: 0,
+      minLayer: 0,
+      maxLayer: 0,
+      minRow: 0,
+      maxRow: 0,
+    };
+  }
+
   return slots.reduce(
     (bounds, slot) => ({
+      minCol: Math.min(bounds.minCol, slot.col),
       maxCol: Math.max(bounds.maxCol, slot.col),
+      minLayer: Math.min(bounds.minLayer, slot.layer),
       maxLayer: Math.max(bounds.maxLayer, slot.layer),
+      minRow: Math.min(bounds.minRow, slot.row),
       maxRow: Math.max(bounds.maxRow, slot.row),
     }),
-    { maxCol: 0, maxLayer: 0, maxRow: 0 },
+    {
+      minCol: slots[0].col,
+      maxCol: slots[0].col,
+      minLayer: slots[0].layer,
+      maxLayer: slots[0].layer,
+      minRow: slots[0].row,
+      maxRow: slots[0].row,
+    },
   );
 }

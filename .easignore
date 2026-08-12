@@ -1,0 +1,10 @@
+.git
+node_modules
+scripts/
+docs/
+assets/icon-source-cat.png
+assets/telegram-stickers/
+android/app/build/
+android/app/.cxx/
+android/.gradle/
+android/build/

@@ -4,6 +4,10 @@ export const MATCH_LENGTH = 3;
 export type CatBreedId =
   | "supercat"
   | "kaoMani"
+  | "persian"
+  | "maineCoon"
+  | "norwegianForest"
+  | "burmese"
   | "thai"
   | "calico"
   | "tuxedo"
