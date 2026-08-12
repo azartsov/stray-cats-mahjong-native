@@ -38,3 +38,7 @@ Android-first 2D Mahjong Solitaire на Expo / React Native, созданный 
 - ввести редкие спец-плитки и сезонные наборы изображений
 - добавить мягкие анимации снятия пары, звук и хаптики
 - вынести генератор layout в отдельный редактор шаблонов
+
+## Changelog
+
+Project-level updates are tracked in [CHANGELOG.md](CHANGELOG.md).
