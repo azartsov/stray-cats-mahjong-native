@@ -1,27 +1,28 @@
 {
   "expo": {
-    "name": "Stray Cats Mahjong",
+    "name": "Stray Cats Mahjong 2",
     "slug": "stray-cats-mahjong-native",
-    "version": "0.1.131",
+    "version": "2.6",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/mahjong/icon-2.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/mahjong/adaptive-2.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#4b282c"
     },
     "ios": {
-      "buildNumber": "132",
+      "buildNumber": "139",
+      "bundleIdentifier": "com.valeryazartsov.straycatsmahjong2",
       "supportsTablet": true
     },
     "android": {
-      "package": "com.valeryazartsov.straycatsmahjong",
-      "versionCode": 157,
+      "package": "com.valeryazartsov.straycatsmahjong2",
+      "versionCode": 169,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#f7efe7"
+        "foregroundImage": "./assets/mahjong/adaptive-2.png",
+        "backgroundColor": "#4b282c"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
@@ -31,7 +32,7 @@
       ]
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/mahjong/icon-2.png"
     },
     "plugins": [
       "expo-audio",
@@ -41,7 +42,7 @@
       "eas": {
         "projectId": "36da395c-a15a-482d-9c67-bb81e6f1d1a5"
       },
-      "buildDate": "2026-05-28 23:05"
+      "buildDate": "2026-12-16 01:51"
     },
     "owner": "azartsov"
   }

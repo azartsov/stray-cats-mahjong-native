@@ -1,0 +1,7 @@
+# Stray Cats Mahjong 2
+
+Оригинал значка создан встроенным ImageGen и сохранён в `assets/mahjong/launcher-2.png`. Вариант `icon-2.png` используется для веба и обычного значка. Файл `adaptive-2.png` содержит дополнительные прозрачные поля для адаптивной маски Android.
+
+## Запрос к ImageGen
+
+Create a single square 1024x1024 TRANSPARENT foreground asset for the Android launcher icon of an original cat-themed mahjong solitaire game. A charming chunky ivory resin mahjong tile with a dark jade green backing, tilted 9 degrees counterclockwise, almost straight-on with its elegant green lower edge clearly visible. Centered on its large ivory face is a bold, beautiful stylized smiling calico cat head with orange and inky charcoal patches and tiny eyes closed in joy, like a painted Japanese ceramic lucky cat motif, with strong vector-like shapes. Overlay the bottom right corner of the tile with a prominent vermilion red glossy round lacquer seal with a raised gold edge and one big embossed cream gold numeral "2". Make the number perfectly legible at thumbnail size, the seal roughly 40 percent of the tile height. The tile and badge form one beautiful polished 3D game icon. Soft bevels, strong silhouette, light from upper left, simple and bold. Composition is centered, with balanced margins of transparent pixels around the entire object. Fill about 82 percent of the canvas height. No background, no scenery, no enclosing square, no framing, no motion effects, no sparkles, no lettering other than the single numeral 2.

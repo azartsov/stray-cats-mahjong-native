@@ -1,0 +1,19 @@
+// Local signing for the independent Stray Cats Mahjong 2 package.
+gradle.beforeProject { project ->
+    if (project.path != ':app') return
+    project.pluginManager.withPlugin('com.android.application') {
+        project.extensions.getByName('androidComponents').finalizeDsl { android ->
+            if (android.defaultConfig.applicationId != 'com.valeryazartsov.straycatsmahjong2') {
+                throw new GradleException('Unexpected catalog applicationId')
+            }
+            def directory = new File(System.getProperty('user.home'), '.android/stray-cats-mahjong-2')
+            def signing = android.signingConfigs.create('catalog')
+            signing.storeFile = new File(directory, 'release.p12')
+            signing.storePassword = new File(directory, 'password').text.trim()
+            signing.keyAlias = 'mahjong2'
+            signing.keyPassword = signing.storePassword
+            signing.storeType = 'PKCS12'
+            android.buildTypes.getByName('release').signingConfig = signing
+        }
+    }
+}

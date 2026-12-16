@@ -8,7 +8,8 @@
     "start": "expo start",
     "android": "npm run bump:build-meta && expo run:android",
     "ios": "npm run bump:build-meta && expo run:ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "test:mahjong": "tsc src/mahjong/campaign.ts src/mahjong/boardProjection.ts --skipLibCheck --strict --module commonjs --target es2020 --outDir .expo/mahjong-tests && node scripts/test_mahjong.cjs"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
